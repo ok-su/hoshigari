@@ -72,6 +72,18 @@ export interface RiseResult {
   readonly state: GameState;
   /** 新しく出てきた星（ゲームオーバーのときは空） */
   readonly added: readonly Star[];
+  /**
+   * ゲームオーバーになったときだけ：もしせり上がっていたらどうなったか（見せるためだけの盤面）。
+   * 入りきらない列では星がはみ出したり、上下の星が重なったりする
+   */
+  readonly overflow?: OverflowPreview;
+}
+
+export interface OverflowPreview {
+  readonly columns: readonly Column[];
+  readonly tops: readonly Column[];
+  /** 入りきらなかった列の番号 */
+  readonly overflowColumns: readonly number[];
 }
 
 /** モード：普通／上下／加速 */

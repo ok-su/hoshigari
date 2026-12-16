@@ -520,6 +520,28 @@ describe('rise（上下モードのせり上がり）', () => {
     expect(rise(game, () => 0).state.gameOver).toBe(true);
   });
 
+  it('ゲームオーバーのときは、せり上がっていたらどうなったか（ぶつかった様子）を返す', () => {
+    const game = gameFromRows([
+      'cyyyyyyy',
+      'c.......',
+      'c.......',
+      'c.......',
+      'c.......',
+      '........',
+      'R.......',
+      'R.......',
+      'R.......',
+      'RPPPPPPP',
+    ]);
+    const r = rise(game, () => 0);
+    expect(r.state.columns).toBe(game.columns);
+    expect(r.overflow?.overflowColumns).toEqual([0]);
+    // 列 0 は下 5 段＋上 6 段で 11 個になり、1 マス重なる
+    expect(r.overflow!.columns[0]).toHaveLength(5);
+    expect(r.overflow!.tops[0]).toHaveLength(6);
+    expect(r.overflow!.columns[1]).toHaveLength(2);
+  });
+
   it('普通モードでは上側は増えない', () => {
     const game = createGame(4, seededRng(3), 'normal');
     const r = rise(game, () => 0);

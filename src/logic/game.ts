@@ -75,10 +75,9 @@ export function rise(state: GameState, rng: Rng): RiseResult {
   if (state.gameOver) return { state, added: [] };
 
   const growth = state.twoSided ? 2 : 1;
-  const overflow = state.columns.some(
-    (col, x) => col.length + (state.tops[x]?.length ?? 0) + growth > BOARD_HEIGHT,
-  );
-  if (overflow) return { state: { ...state, gameOver: true }, added: [] };
+  const overflowColumns = state.columns
+    .map((col, x) => (col.length + (state.tops[x]?.length ?? 0) + growth > BOARD_HEIGHT ? x : -1))
+    .filter((x) => x >= 0);
 
   let nextId = state.nextId;
   const added: Star[] = [];
@@ -90,5 +89,10 @@ export function rise(state: GameState, rng: Rng): RiseResult {
     });
   const columns = push(state.columns);
   const tops = state.twoSided ? push(state.tops) : state.tops;
+
+  if (overflowColumns.length > 0) {
+    // 盤面は変えずにゲームオーバー。せり上がった場合の盤面は「見せるため」だけに返す
+    return { state: { ...state, gameOver: true }, added: [], overflow: { columns, tops, overflowColumns } };
+  }
   return { state: { ...state, columns, tops, nextId }, added };
 }

@@ -193,6 +193,18 @@ describe('ゲームオーバー', () => {
     expect(r.state.columns).toBe(game.columns);
   });
 
+  it('ゲームオーバーのときは、入りきらなかった列と、せり上がっていたらどうなったかを返す', () => {
+    const game = gameFromRows(rowsWithHeight(BOARD_HEIGHT));
+    const r = rise(game, () => 0);
+    expect(r.overflow?.overflowColumns).toEqual([0]);
+    expect(r.overflow!.columns[0]).toHaveLength(BOARD_HEIGHT + 1);
+    expect(r.overflow!.columns[1]).toHaveLength(1);
+  });
+
+  it('ゲームオーバーでなければ overflow は無い', () => {
+    expect(rise(gameFromRows(['R.......']), () => 0).overflow).toBeUndefined();
+  });
+
   it('ゲームオーバー後はせり上がらない', () => {
     const game = { ...gameFromRows(['R.......']), gameOver: true };
     expect(rise(game, () => 0).state).toBe(game);

@@ -42,7 +42,15 @@ export class BoardView {
     this.background = bg;
   }
 
-  draw(placed: readonly PlacedStar[], animator: Animator, now: number): void {
+  /**
+   * @param danger 入りきらなかった列（ゲームオーバー直前の演出）。since から赤く光る
+   */
+  draw(
+    placed: readonly PlacedStar[],
+    animator: Animator,
+    now: number,
+    danger: { columns: readonly number[]; since: number } | null = null,
+  ): void {
     const { ctx, sprites, background } = this;
     if (!sprites || !background) return;
     const s = this.cell * this.dpr;
@@ -58,6 +66,18 @@ export class BoardView {
       const x = (pos.x + animator.shakeOffset(star.id, now)) * s;
       const y = (BOARD_HEIGHT - 1 - pos.y) * s;
       ctx.drawImage(sprites.byColor[star.color], x, y, s, s);
+    }
+
+    // ぶつかった列を赤く光らせる
+    if (danger && now >= danger.since) {
+      const pulse = 0.22 + 0.12 * Math.sin((now - danger.since) / 70);
+      for (const x of danger.columns) {
+        ctx.fillStyle = `rgba(255, 59, 48, ${pulse})`;
+        ctx.fillRect(x * s, 0, s, this.canvas.height);
+        ctx.strokeStyle = 'rgba(255, 59, 48, 0.9)';
+        ctx.lineWidth = 2 * this.dpr;
+        ctx.strokeRect(x * s + ctx.lineWidth / 2, ctx.lineWidth / 2, s - ctx.lineWidth, this.canvas.height - ctx.lineWidth);
+      }
     }
 
     // はじける演出：ふくらみながら消える

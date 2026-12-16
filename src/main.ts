@@ -20,6 +20,7 @@ import type { ColorCount, GameMode, GameState, PlacedStar } from './logic/types'
 import { Animator } from './render/animator';
 import { STAR_PALETTE } from './render/palette';
 import { BoardView } from './render/boardView';
+import { RISE_MS } from './render/timing';
 import { loadSave, writeSave } from './storage';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -35,6 +36,7 @@ const menuPanel = $('#menu');
 const recordsCaption = $('#records-caption');
 const recordsList = $('#records-list');
 const colorPreview = $('#color-preview');
+const modeChip = $('#mode-chip');
 
 const MODE_LABEL: Record<GameMode, string> = { normal: '普通モード', updown: '上下モード', accel: '加速モード' };
 const SPEED_LABEL: Record<Speed, string> = { normal: '普通', fast: '高速', oni: '鬼速' };
@@ -52,8 +54,17 @@ const colorCount = (): ColorCount => modeSettings().colorCount;
 /** 次のせり上がりまでの間隔（加速モードでは、せり上がった回数に応じて短くなる） */
 const riseInterval = (): number => riseIntervalFor(settings().mode, modeSettings().speed, riseCount);
 
-type Phase = 'ready' | 'playing' | 'over';
+/**
+ * ready：スタート前／playing：プレイ中／ending：ぶつかった様子を見せている（操作不可）／over：ゲームオーバー
+ */
+type Phase = 'ready' | 'playing' | 'ending' | 'over';
 let phase: Phase = 'ready';
+/** ぶつかった様子を見せてから、ゲームオーバー画面を出すまでの時間 */
+const ENDING_MS = 1000;
+let endingAt = 0;
+/** 入りきらなかった列（赤く光らせる） */
+let danger: { columns: readonly number[]; since: number } | null = null;
+let dangerShaken = false;
 let state: GameState = createGame(colorCount(), Math.random, settings().mode);
 /** 今の盤面の星と位置（state が変わるたびに作り直す） */
 let placed: PlacedStar[] = [];
@@ -73,6 +84,7 @@ const currentKey = () => recordKey(settings().mode, colorCount(), modeSettings()
 const currentRecords = () => save.records[currentKey()] ?? [];
 
 function updateScore(): void {
+  modeChip.textContent = `${MODE_LABEL[settings().mode]}・${colorCount()} 色・${SPEED_LABEL[modeSettings().speed]}`;
   scoreEl.textContent = String(state.score);
   bestEl.textContent = String(currentRecords()[0]?.score ?? 0);
 }
@@ -80,6 +92,7 @@ function updateScore(): void {
 /** スタート前の画面：初期配置を表示し、メダルボタンを出す */
 function toTitle(): void {
   phase = 'ready';
+  danger = null;
   setState(createGame(colorCount(), Math.random, settings().mode));
   animator.clear();
   animator.sync(placed, 'init', performance.now());
@@ -188,11 +201,21 @@ function changeSetting(key: string, value: string): void {
 }
 
 function doRise(now: number): void {
-  setState(rise(state, Math.random).state);
-  if (state.gameOver) {
-    endGame();
+  const result = rise(state, Math.random);
+  if (result.state.gameOver) {
+    // 盤面（論理）はそのまま。「もしせり上がっていたら」の盤面を一瞬見せて、ぶつかった列を赤く光らせる
+    state = result.state;
+    phase = 'ending';
+    endingAt = now + ENDING_MS;
+    if (result.overflow) {
+      placed = placedStars(result.overflow.columns, result.overflow.tops);
+      animator.sync(placed, 'rise', now);
+      danger = { columns: result.overflow.overflowColumns, since: now + RISE_MS };
+      dangerShaken = false;
+    }
     return;
   }
+  setState(result.state);
   animator.sync(placed, 'rise', now);
   riseCount++;
   nextRiseAt += riseInterval();
@@ -226,6 +249,11 @@ canvas.addEventListener('pointerdown', (e) => {
 $('#start-btn').addEventListener('click', startGame);
 $('#menu-btn').addEventListener('click', openMenu);
 $('#menu-close').addEventListener('click', () => (menuPanel.hidden = true));
+$('#menu-x').addEventListener('click', () => (menuPanel.hidden = true));
+// パネルの外側（暗いところ）をタップしても閉じる
+menuPanel.addEventListener('click', (e) => {
+  if (e.target === menuPanel) menuPanel.hidden = true;
+});
 for (const seg of document.querySelectorAll<HTMLElement>('.seg')) {
   seg.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest('button');
@@ -260,8 +288,17 @@ function frame(now: number): void {
     doRise(now);
     needsDraw = true;
   }
+  if (phase === 'ending') {
+    if (danger && !dangerShaken && now >= danger.since) {
+      const cols = danger.columns;
+      animator.shake(placed.filter((p) => cols.includes(p.x)).map((p) => p.star.id), now);
+      dangerShaken = true;
+    }
+    needsDraw = true;
+    if (now >= endingAt) endGame();
+  }
   if (needsDraw || animator.isAnimating(now)) {
-    view.draw(placed, animator, now);
+    view.draw(placed, animator, now, danger);
     needsDraw = animator.isAnimating(now);
   }
   requestAnimationFrame(frame);

@@ -87,10 +87,10 @@ function drawEmptyStar(size: number): HTMLCanvasElement {
   const c = size / 2;
   ctx.lineJoin = 'round';
   starPath(ctx, c, c + size * 0.03, size * 0.4);
-  ctx.fillStyle = 'rgba(190,200,220,0.16)';
+  ctx.fillStyle = 'rgba(120,135,150,0.16)';
   ctx.fill();
   ctx.lineWidth = size * 0.03;
-  ctx.strokeStyle = 'rgba(190,200,220,0.22)';
+  ctx.strokeStyle = 'rgba(120,135,150,0.22)';
   ctx.stroke();
   return canvas;
 }

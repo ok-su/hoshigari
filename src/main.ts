@@ -15,7 +15,7 @@ import {
   type ModeSettings,
   type Settings,
 } from './logic/settings';
-import { RISE_INTERVAL_MS, type Speed } from './logic/speed';
+import { riseIntervalFor, type Speed } from './logic/speed';
 import type { ColorCount, GameMode, GameState } from './logic/types';
 import { Animator } from './render/animator';
 import { STAR_PALETTE } from './render/palette';
@@ -43,18 +43,21 @@ const view = new BoardView(canvas);
 const animator = new Animator();
 const save = loadSave();
 /** まだ遊べないモード（できあがったら外す） */
-const PLAYABLE_MODES: readonly GameMode[] = ['normal'];
+const PLAYABLE_MODES: readonly GameMode[] = ['normal', 'accel'];
 if (!PLAYABLE_MODES.includes(save.settings.mode)) save.settings = selectMode(save.settings, 'normal');
 
 const settings = (): Settings => save.settings;
 const modeSettings = (): ModeSettings => currentModeSettings(save.settings);
 const colorCount = (): ColorCount => modeSettings().colorCount;
-const riseInterval = (): number => RISE_INTERVAL_MS[modeSettings().speed];
+/** 次のせり上がりまでの間隔（加速モードでは、せり上がった回数に応じて短くなる） */
+const riseInterval = (): number => riseIntervalFor(settings().mode, modeSettings().speed, riseCount);
 
 type Phase = 'ready' | 'playing' | 'over';
 let phase: Phase = 'ready';
 let state: GameState = createGame(colorCount(), Math.random);
 let nextRiseAt = 0;
+/** このゲームでせり上がった回数 */
+let riseCount = 0;
 /** タブが隠れたときの、次のせり上がりまでの残り時間 */
 let pausedRemaining: number | null = null;
 let needsDraw = true;
@@ -83,6 +86,7 @@ function toTitle(): void {
 function startGame(): void {
   if (phase === 'over') toTitle();
   phase = 'playing';
+  riseCount = 0;
   menuPanel.hidden = true;
   controls.classList.add('is-hidden');
   nextRiseAt = performance.now() + riseInterval();
@@ -184,6 +188,7 @@ function doRise(now: number): void {
     return;
   }
   animator.sync(state.columns, 'rise', now);
+  riseCount++;
   nextRiseAt += riseInterval();
 }
 

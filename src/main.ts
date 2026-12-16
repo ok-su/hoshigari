@@ -21,6 +21,7 @@ import { Animator } from './render/animator';
 import { STAR_PALETTE } from './render/palette';
 import { BoardView } from './render/boardView';
 import { RISE_MS } from './render/timing';
+import { createDebugStats } from './debug';
 import { loadSave, writeSave } from './storage';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -42,6 +43,7 @@ const MODE_LABEL: Record<GameMode, string> = { normal: '普通モード', updown
 const SPEED_LABEL: Record<Speed, string> = { normal: '普通', fast: '高速', oni: '鬼速' };
 
 const view = new BoardView(canvas);
+const debug = createDebugStats();
 const animator = new Animator();
 const save = loadSave();
 /** まだ遊べないモード（できあがったら外す） */
@@ -238,6 +240,7 @@ canvas.addEventListener('pointerdown', (e) => {
       animator.shake(ids, now);
     }
   } else {
+    debug.tapped(e.timeStamp);
     animator.pop(result.removed, now);
     setState(result.state);
     animator.sync(placed, 'move', now);
@@ -283,6 +286,7 @@ new ResizeObserver(() => {
 }).observe(canvas);
 
 function frame(now: number): void {
+  debug.frame(now);
   if (phase === 'playing' && pausedRemaining === null && now >= nextRiseAt) {
     // 長く止まっていても一度に何段もせり上がらないよう、1 フレーム 1 回まで
     doRise(now);
@@ -298,7 +302,9 @@ function frame(now: number): void {
     if (now >= endingAt) endGame();
   }
   if (needsDraw || animator.isAnimating(now)) {
+    const t0 = performance.now();
     view.draw(placed, animator, now, danger);
+    debug.drawDone(performance.now() - t0);
     needsDraw = animator.isAnimating(now);
   }
   requestAnimationFrame(frame);

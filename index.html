@@ -59,13 +59,42 @@
           </div>
         </section>
 
-        <section id="records" class="panel" hidden>
-          <div class="card">
-            <p class="card-title">記録</p>
-            <p id="records-caption" class="card-caption"></p>
+        <section id="menu" class="panel" hidden>
+          <div class="card card-menu">
+            <p class="card-title">記録・設定</p>
+
+            <div class="setting">
+              <p class="setting-label">モード</p>
+              <div class="seg" data-setting="mode">
+                <button data-value="normal">普通</button>
+                <button data-value="updown" disabled>上下<small>準備中</small></button>
+                <button data-value="accel" disabled>加速<small>準備中</small></button>
+              </div>
+            </div>
+
+            <div class="setting">
+              <p class="setting-label">星の種類 <span id="color-preview" class="color-preview"></span></p>
+              <div class="seg" data-setting="colorCount">
+                <button data-value="4">4 色</button>
+                <button data-value="5">5 色</button>
+                <button data-value="6">6 色</button>
+              </div>
+            </div>
+
+            <div class="setting">
+              <p class="setting-label">速さ</p>
+              <div class="seg" data-setting="speed">
+                <button data-value="normal">普通</button>
+                <button data-value="fast">高速</button>
+                <button data-value="oni">鬼速</button>
+              </div>
+            </div>
+
+            <p class="records-title">記録 <span id="records-caption" class="card-caption"></span></p>
             <ol id="records-list" class="records-list"></ol>
+
             <div class="card-buttons">
-              <button id="records-close" class="pill pill-primary">閉じる</button>
+              <button id="menu-close" class="pill pill-primary">閉じる</button>
             </div>
           </div>
         </section>

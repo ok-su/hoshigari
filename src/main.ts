@@ -8,9 +8,17 @@ import './style.css';
 import { findGroup, positionOf } from './logic/board';
 import { createGame, rise, tapStar } from './logic/game';
 import { addRecord, recordKey } from './logic/records';
+import {
+  currentModeSettings,
+  selectMode,
+  updateModeSettings,
+  type ModeSettings,
+  type Settings,
+} from './logic/settings';
 import { RISE_INTERVAL_MS, type Speed } from './logic/speed';
 import type { ColorCount, GameMode, GameState } from './logic/types';
 import { Animator } from './render/animator';
+import { STAR_PALETTE } from './render/palette';
 import { BoardView } from './render/boardView';
 import { loadSave, writeSave } from './storage';
 
@@ -23,31 +31,35 @@ const controls = $('#controls');
 const gameoverPanel = $('#gameover');
 const goScore = $('#go-score');
 const goBest = $('#go-best');
-const recordsPanel = $('#records');
+const menuPanel = $('#menu');
 const recordsCaption = $('#records-caption');
 const recordsList = $('#records-list');
+const colorPreview = $('#color-preview');
 
-// 設定画面は次のステップで作る。今は固定
-const mode: GameMode = 'normal';
-const colorCount: ColorCount = 4;
-const speed: Speed = 'normal';
 const MODE_LABEL: Record<GameMode, string> = { normal: '普通モード', updown: '上下モード', accel: '加速モード' };
 const SPEED_LABEL: Record<Speed, string> = { normal: '普通', fast: '高速', oni: '鬼速' };
 
 const view = new BoardView(canvas);
 const animator = new Animator();
 const save = loadSave();
-const riseInterval = RISE_INTERVAL_MS[speed];
+/** まだ遊べないモード（できあがったら外す） */
+const PLAYABLE_MODES: readonly GameMode[] = ['normal'];
+if (!PLAYABLE_MODES.includes(save.settings.mode)) save.settings = selectMode(save.settings, 'normal');
+
+const settings = (): Settings => save.settings;
+const modeSettings = (): ModeSettings => currentModeSettings(save.settings);
+const colorCount = (): ColorCount => modeSettings().colorCount;
+const riseInterval = (): number => RISE_INTERVAL_MS[modeSettings().speed];
 
 type Phase = 'ready' | 'playing' | 'over';
 let phase: Phase = 'ready';
-let state: GameState = createGame(colorCount, Math.random);
+let state: GameState = createGame(colorCount(), Math.random);
 let nextRiseAt = 0;
 /** タブが隠れたときの、次のせり上がりまでの残り時間 */
 let pausedRemaining: number | null = null;
 let needsDraw = true;
 
-const currentKey = () => recordKey(mode, colorCount, speed);
+const currentKey = () => recordKey(settings().mode, colorCount(), modeSettings().speed);
 const currentRecords = () => save.records[currentKey()] ?? [];
 
 function updateScore(): void {
@@ -58,11 +70,11 @@ function updateScore(): void {
 /** スタート前の画面：初期配置を表示し、メダルボタンを出す */
 function toTitle(): void {
   phase = 'ready';
-  state = createGame(colorCount, Math.random);
+  state = createGame(colorCount(), Math.random);
   animator.clear();
   animator.sync(state.columns, 'init', performance.now());
   gameoverPanel.hidden = true;
-  recordsPanel.hidden = true;
+  menuPanel.hidden = true;
   controls.classList.remove('is-hidden');
   updateScore();
   needsDraw = true;
@@ -71,9 +83,9 @@ function toTitle(): void {
 function startGame(): void {
   if (phase === 'over') toTitle();
   phase = 'playing';
-  recordsPanel.hidden = true;
+  menuPanel.hidden = true;
   controls.classList.add('is-hidden');
-  nextRiseAt = performance.now() + riseInterval;
+  nextRiseAt = performance.now() + riseInterval();
 }
 
 function endGame(): void {
@@ -99,8 +111,10 @@ function formatDate(iso: string): string {
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function showRecords(): void {
-  recordsCaption.textContent = `${MODE_LABEL[mode]}・${colorCount} 色・${SPEED_LABEL[speed]}`;
+function renderRecords(): void {
+  const { mode } = settings();
+  const { colorCount: colors, speed } = modeSettings();
+  recordsCaption.textContent = `${MODE_LABEL[mode]}・${colors} 色・${SPEED_LABEL[speed]}`;
   recordsList.replaceChildren();
   const list = currentRecords();
   if (list.length === 0) {
@@ -120,7 +134,46 @@ function showRecords(): void {
     li.append(score, date);
     recordsList.append(li);
   }
-  recordsPanel.hidden = false;
+}
+
+/** 記録・設定画面の表示を今の設定に合わせる */
+function renderMenu(): void {
+  const current: Record<string, string> = {
+    mode: settings().mode,
+    colorCount: String(colorCount()),
+    speed: modeSettings().speed,
+  };
+  for (const seg of document.querySelectorAll<HTMLElement>('.seg')) {
+    for (const btn of seg.querySelectorAll<HTMLButtonElement>('button')) {
+      btn.classList.toggle('is-selected', btn.dataset.value === current[seg.dataset.setting!]);
+    }
+  }
+  colorPreview.replaceChildren(
+    ...STAR_PALETTE.slice(0, colorCount()).map((p) => {
+      const star = document.createElement('span');
+      star.textContent = '★';
+      star.style.color = p.fill;
+      return star;
+    }),
+  );
+  renderRecords();
+}
+
+function openMenu(): void {
+  renderMenu();
+  menuPanel.hidden = false;
+}
+
+/** 設定を 1 つ変える。スタート前の盤面と BEST 表示も作り直す */
+function changeSetting(key: string, value: string): void {
+  if (key === 'mode') save.settings = selectMode(settings(), value as GameMode);
+  if (key === 'colorCount') save.settings = updateModeSettings(settings(), { colorCount: Number(value) as ColorCount });
+  if (key === 'speed') save.settings = updateModeSettings(settings(), { speed: value as Speed });
+  writeSave(save);
+  const wasOpen = !menuPanel.hidden;
+  toTitle();
+  menuPanel.hidden = !wasOpen;
+  renderMenu();
 }
 
 function doRise(now: number): void {
@@ -131,7 +184,7 @@ function doRise(now: number): void {
     return;
   }
   animator.sync(state.columns, 'rise', now);
-  nextRiseAt += riseInterval;
+  nextRiseAt += riseInterval();
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -159,8 +212,15 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 $('#start-btn').addEventListener('click', startGame);
-$('#menu-btn').addEventListener('click', showRecords);
-$('#records-close').addEventListener('click', () => (recordsPanel.hidden = true));
+$('#menu-btn').addEventListener('click', openMenu);
+$('#menu-close').addEventListener('click', () => (menuPanel.hidden = true));
+for (const seg of document.querySelectorAll<HTMLElement>('.seg')) {
+  seg.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest('button');
+    if (!btn || btn.disabled || phase === 'playing') return;
+    changeSetting(seg.dataset.setting!, btn.dataset.value!);
+  });
+}
 $('#retry').addEventListener('click', startGame);
 $('#to-title').addEventListener('click', toTitle);
 

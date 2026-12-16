@@ -240,9 +240,87 @@ button {
 }
 
 .card-caption {
-  margin-top: 4px !important;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 400;
   opacity: 0.7;
+}
+
+/* ---------- 記録・設定 ---------- */
+.card-menu {
+  padding: 14px 14px 16px;
+}
+
+.card-menu .card-title {
+  font-size: 1.4rem;
+}
+
+.setting {
+  margin-top: 10px;
+  text-align: left;
+}
+
+.setting-label,
+.records-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #8a5a00;
+}
+
+.records-title {
+  margin-top: 14px !important;
+  padding-top: 10px;
+  border-top: 2px solid rgba(224, 165, 0, 0.4);
+}
+
+.color-preview {
+  letter-spacing: 1px;
+  font-size: 0.95rem;
+  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.35);
+}
+
+/* 3 択の切り替えボタン */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(138, 90, 0, 0.15);
+}
+
+.seg button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 4px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #6b3a00;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.seg button small {
+  font-size: 0.6rem;
+  font-weight: 400;
+}
+
+.seg button.is-selected {
+  background: linear-gradient(#ffe36b, #f0b400);
+  box-shadow: 0 2px 0 #a86e00, inset 0 0 0 1px #fff3b0;
+}
+
+.seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .card-buttons {
@@ -275,7 +353,7 @@ button {
 }
 
 .records-list {
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: rank;

@@ -1,22 +1,122 @@
+* {
+  box-sizing: border-box;
+}
+
 html,
 body {
   margin: 0;
   height: 100%;
+  overflow: hidden;
 }
 
 body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-family: system-ui, sans-serif;
   background: repeating-linear-gradient(135deg, #7fd3ff 0 24px, #3a8ee6 24px 48px);
+  /* ダブルタップ拡大・スクロール・長押しメニュー・文字選択を抑止 */
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: var(--board-w);
 }
 
 .logo {
   margin: 0;
-  font-size: 2.5rem;
+  font-size: clamp(1.4rem, 6vw, 2.2rem);
   color: #ff8ad0;
   -webkit-text-stroke: 2px #5a2db0;
   paint-order: stroke fill;
+  white-space: nowrap;
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: rgba(10, 30, 80, 0.55);
+  color: #fff;
+  min-width: 6em;
+}
+
+.score-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  opacity: 0.8;
+}
+
+.score-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 盤面：横 8 × 縦 10。画面に収まる最大の大きさ */
+:root {
+  --board-w: min(94vw, calc((100dvh - 110px) * 0.8), 480px);
+}
+
+.board-frame {
+  position: relative;
+  width: var(--board-w);
+  aspect-ratio: 8 / 10;
+  border: 6px solid #8be04e;
+  border-radius: 12px;
+  background: linear-gradient(#10204a, #1b3470);
+  box-shadow: 0 6px 20px rgba(0, 0, 40, 0.35), inset 0 0 0 2px #3f8a1a;
+  overflow: hidden;
+}
+
+#board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 15, 45, 0.55);
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.overlay-sub {
+  margin: 8px 0 0;
+  white-space: pre-line;
 }

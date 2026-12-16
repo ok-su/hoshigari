@@ -3,24 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#3a8ee6" />
     <title>星狩りゲーム</title>
   </head>
   <body>
+    <!-- 背景の流れ星（飾り） -->
+    <svg class="defs" aria-hidden="true">
+      <defs>
+        <linearGradient id="tail" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0.9" />
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop offset="0" stop-color="#fffbe0" />
+          <stop offset="1" stop-color="#ffe066" stop-opacity="0" />
+        </radialGradient>
+        <symbol id="shooting-star" viewBox="0 0 220 60">
+          <path d="M0 30 L170 24 L170 36 Z" fill="url(#tail)" />
+          <circle cx="182" cy="30" r="26" fill="url(#glow)" />
+          <path d="M182 14 l4.7 9.6 10.6 1.5 -7.7 7.5 1.8 10.5 -9.4 -5 -9.4 5 1.8 -10.5 -7.7 -7.5 10.6 -1.5 Z"
+                fill="#ffe14d" stroke="#d99a00" stroke-width="2" stroke-linejoin="round" />
+        </symbol>
+      </defs>
+    </svg>
+    <div class="sky" aria-hidden="true">
+      <svg class="ss ss1" viewBox="0 0 220 60"><use href="#shooting-star" /></svg>
+      <svg class="ss ss2" viewBox="0 0 220 60"><use href="#shooting-star" /></svg>
+      <svg class="ss ss3" viewBox="0 0 220 60"><use href="#shooting-star" /></svg>
+      <svg class="ss ss4" viewBox="0 0 220 60"><use href="#shooting-star" /></svg>
+    </div>
+
     <div id="app">
       <header class="top">
-        <h1 class="logo">星狩りゲーム</h1>
+        <h1 class="logo"><span class="logo-star">★</span>星狩りゲーム</h1>
         <div class="score">
           <span class="score-label">SCORE</span>
           <span id="score" class="score-value">0</span>
+          <span class="score-best">BEST <span id="best">0</span></span>
         </div>
       </header>
+
       <main class="board-frame">
         <canvas id="board"></canvas>
-        <div id="overlay" class="overlay">
-          <p id="overlay-title" class="overlay-title">タップでスタート</p>
-          <p id="overlay-sub" class="overlay-sub"></p>
-        </div>
+
+        <section id="gameover" class="panel" hidden>
+          <div class="card">
+            <p class="go-title">GAME OVER</p>
+            <p class="go-label">得点</p>
+            <p id="go-score" class="go-score">0</p>
+            <p id="go-best" class="go-best"></p>
+            <div class="card-buttons">
+              <button id="retry" class="pill pill-primary">もう一度</button>
+              <button id="to-title" class="pill">スタート画面へ</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="records" class="panel" hidden>
+          <div class="card">
+            <p class="card-title">記録</p>
+            <p id="records-caption" class="card-caption"></p>
+            <ol id="records-list" class="records-list"></ol>
+            <div class="card-buttons">
+              <button id="records-close" class="pill pill-primary">閉じる</button>
+            </div>
+          </div>
+        </section>
       </main>
+
+      <footer id="controls" class="controls">
+        <button id="start-btn" class="medal"><span class="medal-disc">スタート</span></button>
+        <button id="menu-btn" class="medal"><span class="medal-disc medal-small">記録・<br />設定</span></button>
+      </footer>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

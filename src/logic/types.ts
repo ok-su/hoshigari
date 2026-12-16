@@ -57,3 +57,6 @@ export interface RiseResult {
   /** 新しく出てきた星（ゲームオーバーのときは空） */
   readonly added: readonly Star[];
 }
+
+/** モード：普通／上下／加速 */
+export type GameMode = 'normal' | 'updown' | 'accel';

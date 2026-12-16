@@ -5,7 +5,7 @@
  */
 import './fonts.css';
 import './style.css';
-import { findGroup, positionOf } from './logic/board';
+import { findGroup, placedStars, positionOf } from './logic/board';
 import { createGame, rise, tapStar } from './logic/game';
 import { addRecord, recordKey } from './logic/records';
 import {
@@ -16,7 +16,7 @@ import {
   type Settings,
 } from './logic/settings';
 import { riseIntervalFor, type Speed } from './logic/speed';
-import type { ColorCount, GameMode, GameState } from './logic/types';
+import type { ColorCount, GameMode, GameState, PlacedStar } from './logic/types';
 import { Animator } from './render/animator';
 import { STAR_PALETTE } from './render/palette';
 import { BoardView } from './render/boardView';
@@ -43,7 +43,7 @@ const view = new BoardView(canvas);
 const animator = new Animator();
 const save = loadSave();
 /** まだ遊べないモード（できあがったら外す） */
-const PLAYABLE_MODES: readonly GameMode[] = ['normal', 'accel'];
+const PLAYABLE_MODES: readonly GameMode[] = ['normal', 'updown', 'accel'];
 if (!PLAYABLE_MODES.includes(save.settings.mode)) save.settings = selectMode(save.settings, 'normal');
 
 const settings = (): Settings => save.settings;
@@ -54,7 +54,14 @@ const riseInterval = (): number => riseIntervalFor(settings().mode, modeSettings
 
 type Phase = 'ready' | 'playing' | 'over';
 let phase: Phase = 'ready';
-let state: GameState = createGame(colorCount(), Math.random);
+let state: GameState = createGame(colorCount(), Math.random, settings().mode);
+/** 今の盤面の星と位置（state が変わるたびに作り直す） */
+let placed: PlacedStar[] = [];
+
+function setState(next: GameState): void {
+  state = next;
+  placed = placedStars(state.columns, state.tops);
+}
 let nextRiseAt = 0;
 /** このゲームでせり上がった回数 */
 let riseCount = 0;
@@ -73,9 +80,9 @@ function updateScore(): void {
 /** スタート前の画面：初期配置を表示し、メダルボタンを出す */
 function toTitle(): void {
   phase = 'ready';
-  state = createGame(colorCount(), Math.random);
+  setState(createGame(colorCount(), Math.random, settings().mode));
   animator.clear();
-  animator.sync(state.columns, 'init', performance.now());
+  animator.sync(placed, 'init', performance.now());
   gameoverPanel.hidden = true;
   menuPanel.hidden = true;
   controls.classList.remove('is-hidden');
@@ -181,13 +188,12 @@ function changeSetting(key: string, value: string): void {
 }
 
 function doRise(now: number): void {
-  const result = rise(state, Math.random);
-  state = result.state;
+  setState(rise(state, Math.random).state);
   if (state.gameOver) {
     endGame();
     return;
   }
-  animator.sync(state.columns, 'rise', now);
+  animator.sync(placed, 'rise', now);
   riseCount++;
   nextRiseAt += riseInterval();
 }
@@ -196,21 +202,22 @@ canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (phase !== 'playing') return;
   const now = performance.now();
-  const id = view.hitTest(e.clientX, e.clientY, state.columns, animator, now);
+  const id = view.hitTest(e.clientX, e.clientY, placed, animator, now);
   if (id === undefined) return;
 
   const result = tapStar(state, id);
   if (result.removed.length === 0) {
     // 2 個以下：そのグループを軽く揺らす
-    const pos = positionOf(state.columns, id);
+    const pos = positionOf(state.columns, id, state.tops);
     if (pos) {
-      const ids = findGroup(state.columns, pos).map((p) => state.columns[p.x][p.y].id);
+      const cells = findGroup(state.columns, pos, state.tops);
+      const ids = placed.filter((p) => cells.some((c) => c.x === p.x && c.y === p.y)).map((p) => p.star.id);
       animator.shake(ids, now);
     }
   } else {
     animator.pop(result.removed, now);
-    state = result.state;
-    animator.sync(state.columns, 'move', now);
+    setState(result.state);
+    animator.sync(placed, 'move', now);
     updateScore();
   }
   needsDraw = true;
@@ -254,7 +261,7 @@ function frame(now: number): void {
     needsDraw = true;
   }
   if (needsDraw || animator.isAnimating(now)) {
-    view.draw(state.columns, animator, now);
+    view.draw(placed, animator, now);
     needsDraw = animator.isAnimating(now);
   }
   requestAnimationFrame(frame);

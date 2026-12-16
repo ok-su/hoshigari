@@ -2,7 +2,7 @@
  * 盤面を Canvas に描く。ロジックの状態と Animator の表示位置を見て描くだけ。
  */
 import { BOARD_HEIGHT, BOARD_WIDTH } from '../logic/constants';
-import type { Column } from '../logic/types';
+import type { PlacedStar } from '../logic/types';
 import type { Animator } from './animator';
 import { createSprites, type StarSprites } from './sprites';
 import { POP_MS } from './timing';
@@ -42,7 +42,7 @@ export class BoardView {
     this.background = bg;
   }
 
-  draw(columns: readonly Column[], animator: Animator, now: number): void {
+  draw(placed: readonly PlacedStar[], animator: Animator, now: number): void {
     const { ctx, sprites, background } = this;
     if (!sprites || !background) return;
     const s = this.cell * this.dpr;
@@ -51,15 +51,13 @@ export class BoardView {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.drawImage(background, 0, 0);
 
-    // 下から押し出される星は、盤面の外（下）にいる間は見えない
-    for (const col of columns) {
-      for (const star of col) {
-        const pos = animator.displayPos(star.id, now);
-        if (!pos) continue;
-        const x = (pos.x + animator.shakeOffset(star.id, now)) * s;
-        const y = (BOARD_HEIGHT - 1 - pos.y) * s;
-        ctx.drawImage(sprites.byColor[star.color], x, y, s, s);
-      }
+    // 押し出されてくる星は、盤面の外にいる間は見えない
+    for (const { star } of placed) {
+      const pos = animator.displayPos(star.id, now);
+      if (!pos) continue;
+      const x = (pos.x + animator.shakeOffset(star.id, now)) * s;
+      const y = (BOARD_HEIGHT - 1 - pos.y) * s;
+      ctx.drawImage(sprites.byColor[star.color], x, y, s, s);
     }
 
     // はじける演出：ふくらみながら消える
@@ -76,16 +74,14 @@ export class BoardView {
   }
 
   /** 画面上の点（clientX, clientY）に今表示されている星の id */
-  hitTest(clientX: number, clientY: number, columns: readonly Column[], animator: Animator, now: number): number | undefined {
+  hitTest(clientX: number, clientY: number, placed: readonly PlacedStar[], animator: Animator, now: number): number | undefined {
     const rect = this.canvas.getBoundingClientRect();
     const px = (clientX - rect.left) / this.cell;
     const py = BOARD_HEIGHT - (clientY - rect.top) / this.cell; // 下から何マス目か
-    for (const col of columns) {
-      for (const star of col) {
-        const pos = animator.displayPos(star.id, now);
-        if (!pos) continue;
-        if (px >= pos.x && px < pos.x + 1 && py >= pos.y && py < pos.y + 1) return star.id;
-      }
+    for (const { star } of placed) {
+      const pos = animator.displayPos(star.id, now);
+      if (!pos) continue;
+      if (px >= pos.x && px < pos.x + 1 && py >= pos.y && py < pos.y + 1) return star.id;
     }
     return undefined;
   }

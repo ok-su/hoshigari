@@ -5,7 +5,7 @@
  *
  * 座標は盤面のマス単位（x: 列、y: 下から何段目。小数もとる）。
  */
-import type { Column, Position, Star } from '../logic/types';
+import type { PlacedStar, Position, Star } from '../logic/types';
 import { MOVE_DELAY_MS, MOVE_MS, POP_MS, RISE_MS, SHAKE_MS } from './timing';
 
 interface Track {
@@ -63,34 +63,32 @@ export class Animator {
 
   /**
    * 盤面が変わったら呼ぶ。各星について、今の表示位置から新しい論理位置への移動を始める。
-   * - rise：せり上がり。新しい星は盤面の下（y = -1）から押し出される
+   * - rise：せり上がり。新しい星は盤面の外（下側の星は下、上側の星は上）から押し出される
    * - move：消去のあとの落下・スライド（短い「ため」のあと移動）
    * - init：アニメーションなしでその場に置く
    */
-  sync(columns: readonly Column[], kind: ChangeKind, now: number): void {
+  sync(placed: readonly PlacedStar[], kind: ChangeKind, now: number): void {
     const alive = new Set<number>();
-    columns.forEach((col, x) => {
-      col.forEach((star, y) => {
-        alive.add(star.id);
-        const to = { x, y };
-        const current = this.displayPos(star.id, now);
-        if (kind === 'init') {
-          this.tracks.set(star.id, still(to, now));
-          return;
-        }
-        const from = current ?? { x, y: y - 1 };
-        if (from.x === to.x && from.y === to.y) {
-          this.tracks.set(star.id, still(to, now));
-          return;
-        }
-        this.tracks.set(
-          star.id,
-          kind === 'rise'
-            ? { from, to, start: now, delay: 0, duration: RISE_MS, ease: easeOutCubic }
-            : { from, to, start: now, delay: MOVE_DELAY_MS, duration: MOVE_MS, ease: easeOutQuad },
-        );
-      });
-    });
+    for (const { star, x, y, top } of placed) {
+      alive.add(star.id);
+      const to = { x, y };
+      const current = this.displayPos(star.id, now);
+      if (kind === 'init') {
+        this.tracks.set(star.id, still(to, now));
+        continue;
+      }
+      const from = current ?? { x, y: top ? y + 1 : y - 1 };
+      if (from.x === to.x && from.y === to.y) {
+        this.tracks.set(star.id, still(to, now));
+        continue;
+      }
+      this.tracks.set(
+        star.id,
+        kind === 'rise'
+          ? { from, to, start: now, delay: 0, duration: RISE_MS, ease: easeOutCubic }
+          : { from, to, start: now, delay: MOVE_DELAY_MS, duration: MOVE_MS, ease: easeOutQuad },
+      );
+    }
     for (const id of this.tracks.keys()) {
       if (!alive.has(id)) this.tracks.delete(id);
     }

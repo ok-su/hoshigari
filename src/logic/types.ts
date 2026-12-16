@@ -19,8 +19,8 @@ export interface Star {
 }
 
 /**
- * 1 列分の星。index 0 がいちばん下。
- * 普通モードでは星は必ず下に詰まっているので、配列で表すと隙間が生まれない。
+ * 1 列分の星。下側の列は index 0 がいちばん下、上側の列は index 0 がいちばん上。
+ * 星は必ず端に詰まっているので、配列で表すと隙間が生まれない。
  */
 export type Column = readonly Star[];
 
@@ -29,12 +29,28 @@ export interface Position {
   readonly y: number;
 }
 
+/** 盤面に置かれた星と、その論理位置 */
+export interface PlacedStar {
+  readonly star: Star;
+  readonly x: number;
+  readonly y: number;
+  /** 上側の星か */
+  readonly top: boolean;
+}
+
 /** 0 以上 1 未満の数を返す乱数関数（Math.random と同じ形） */
 export type Rng = () => number;
 
 export interface GameState {
-  /** 左から順に BOARD_WIDTH 本の列 */
+  /** 下側の星。左から順に BOARD_WIDTH 本の列（各列は index 0 がいちばん下） */
   readonly columns: readonly Column[];
+  /**
+   * 上側の星（上下モードだけで使う）。左から順に BOARD_WIDTH 本の列。
+   * 各列は index 0 がいちばん上（上から下へ伸びる）。普通・加速モードでは全部空
+   */
+  readonly tops: readonly Column[];
+  /** 上下モードか（上側からもせり出してくる） */
+  readonly twoSided: boolean;
   readonly colorCount: ColorCount;
   readonly score: number;
   /** 次に作る星に付ける id */

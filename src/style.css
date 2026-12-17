@@ -38,6 +38,12 @@
   --r-m: 16px;
   --r-l: 22px;
 
+  /* 背景：水色から青へ。左上から光が当たる */
+  --bg-base: linear-gradient(160deg, #b4e4ff 0%, #6fbdf4 45%, #3b8fe0 100%);
+  --bg-light: radial-gradient(120% 70% at 0% 0%, rgba(255, 255, 255, 0.45), transparent 60%);
+  --bg-band: rgba(255, 255, 255, 0.07);
+  --bg-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
   /* 盤面の横幅：画面に収まる最大（上のタイトル・下のボタンの分を引く） */
   --board-w: min(94vw, calc((100dvh - 236px) * 0.8), 460px);
 }
@@ -52,10 +58,15 @@ body {
 body {
   font-family: var(--ui-font);
   color: var(--ink);
-  /* 水色と青のしましま。コントラストを抑えて、盤面やボタンが主役になるようにする */
+  /*
+   * 背景のルール：光は左上から。斜めの帯と流れ星は同じ角度（28°）。
+   * 盤面の後ろには模様を置かない。ノイズはごくうすく、動かさない。
+   */
   background:
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0 22px, transparent 22px 44px),
-    linear-gradient(180deg, #9ad8ff 0%, #5fb4f2 55%, #3a8fe0 100%);
+    var(--bg-noise),
+    var(--bg-light),
+    repeating-linear-gradient(-28deg, var(--bg-band) 0 48px, transparent 48px 120px),
+    var(--bg-base);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   /* ダブルタップ拡大・スクロール・長押しメニュー・文字選択を抑止。

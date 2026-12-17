@@ -16,8 +16,8 @@ describe('初期設定', () => {
 
 describe('モードごとの設定', () => {
   it('星の種類・速さは今のモードだけが変わる', () => {
-    const s = updateModeSettings(DEFAULT_SETTINGS, { colorCount: 6, speed: 'oni' });
-    expect(currentModeSettings(s)).toEqual({ colorCount: 6, speed: 'oni' });
+    const s = updateModeSettings(DEFAULT_SETTINGS, { colorCount: 3, speed: 'oni' });
+    expect(currentModeSettings(s)).toEqual({ colorCount: 3, speed: 'oni' });
     expect(s.perMode.accel).toEqual({ colorCount: 4, speed: 'normal' });
   });
 
@@ -31,7 +31,7 @@ describe('モードごとの設定', () => {
   });
 
   it('元の設定は書き換えない', () => {
-    updateModeSettings(DEFAULT_SETTINGS, { colorCount: 6 });
+    updateModeSettings(DEFAULT_SETTINGS, { colorCount: 3 });
     expect(currentModeSettings(DEFAULT_SETTINGS).colorCount).toBe(4);
   });
 });
@@ -46,6 +46,11 @@ describe('normalizeSettings（保存データの読み込み）', () => {
     expect(normalizeSettings(undefined)).toEqual(DEFAULT_SETTINGS);
     expect(normalizeSettings('abc')).toEqual(DEFAULT_SETTINGS);
     expect(normalizeSettings({ mode: 'hard', perMode: 3 })).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('前のバージョンの 6 色は、選べなくなったので 4 色に戻す', () => {
+    const s = normalizeSettings({ mode: 'normal', perMode: { normal: { colorCount: 6, speed: 'fast' } } });
+    expect(s.perMode.normal).toEqual({ colorCount: 4, speed: 'fast' });
   });
 
   it('おかしな値だけを初期値に置き換える', () => {

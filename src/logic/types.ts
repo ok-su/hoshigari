@@ -6,11 +6,11 @@
  *   y = 段（0 = いちばん下 … 9 = いちばん上）
  */
 
-/** 星の色の番号。0:水色 1:赤 2:黄 3:ピンク 4:黄緑 5:紫 */
+/** 星の色の番号。0:水色 1:赤 2:黄 3:ピンク 4:黄緑 */
 export type ColorIndex = number;
 
 /** 使う色の数（設定の「星の種類」） */
-export type ColorCount = 4 | 5 | 6;
+export type ColorCount = 3 | 4 | 5;
 
 /** 星 1 個。id はゲーム中ずっと変わらない（アニメーションの追跡に使う） */
 export interface Star {
@@ -51,6 +51,8 @@ export interface GameState {
   readonly tops: readonly Column[];
   /** 上下モードか（上側からもせり出してくる） */
   readonly twoSided: boolean;
+  /** 上下モードで、次のせり上がりが上側か（下 → 上 → 下 … と交互）。普通・加速モードではいつも false */
+  readonly nextRiseTop: boolean;
   readonly colorCount: ColorCount;
   readonly score: number;
   /** 次に作る星に付ける id */

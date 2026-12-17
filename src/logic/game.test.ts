@@ -24,7 +24,7 @@ describe('createGame（普通モードの開始）', () => {
   });
 
   it('色は選んだ色数の範囲だけを使う', () => {
-    for (const count of [4, 5, 6] as const) {
+    for (const count of [3, 4, 5] as const) {
       const g = createGame(count, seededRng(count));
       for (const s of g.columns.flat()) {
         expect(s.color).toBeGreaterThanOrEqual(0);

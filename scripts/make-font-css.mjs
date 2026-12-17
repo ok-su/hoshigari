@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const TEXT =
   '星狩りゲーム★☆' +
-  'スタート記録・設定閉じるもう一度画面へ得点自己ベスト更新' +
+  'スタート記録・設定閉じるもう一度画面へ得点自己ベスト更新一時停止再開ホーム戻' +
   '普通上下加速モード高鬼色種類速さ' +
   '0123456789,.:/!！ ' +
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';

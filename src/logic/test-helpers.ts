@@ -91,7 +91,7 @@ export function rowsOf(state: GameState): string[] {
 
 export function gameFromRows(
   rows: readonly string[],
-  options: { colorCount?: ColorCount; score?: number; twoSided?: boolean } = {},
+  options: { colorCount?: ColorCount; score?: number; twoSided?: boolean; nextRiseTop?: boolean } = {},
 ): GameState {
   const { columns, tops } = boardFromRows(rows);
   const count = [...columns, ...tops].reduce((n, c) => n + c.length, 0);
@@ -100,6 +100,7 @@ export function gameFromRows(
     columns,
     tops,
     twoSided,
+    nextRiseTop: options.nextRiseTop ?? false,
     colorCount: options.colorCount ?? 4,
     score: options.score ?? 0,
     nextId: count + 1,

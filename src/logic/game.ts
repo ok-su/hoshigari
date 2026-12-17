@@ -38,7 +38,7 @@ export function createGame(colorCount: ColorCount, rng: Rng, mode: GameMode = 'n
     );
   const columns = fill(twoSided ? UPDOWN_INITIAL_ROWS : NORMAL_INITIAL_ROWS);
   const tops = twoSided ? fill(UPDOWN_INITIAL_ROWS) : EMPTY_COLUMNS;
-  return { columns, tops, twoSided, colorCount, score: 0, nextId, gameOver: false };
+  return { columns, tops, twoSided, nextRiseTop: false, colorCount, score: 0, nextId, gameOver: false };
 }
 
 const nothing = (state: GameState): TapResult => ({ state, removed: [], gained: 0 });
@@ -67,16 +67,17 @@ export function tapStar(state: GameState, id: number): TapResult {
 }
 
 /**
- * せり上がり：全列のいちばん下に新しい星を 1 個ずつ入れる（上下モードでは上にも同時に 1 個ずつ）。
- * 入りきらない列がある（今の段数 + 増える段数が BOARD_HEIGHT を超える）ときは、
+ * せり上がり：全列のいちばん下に新しい星を 1 個ずつ入れる。
+ * 上下モードでは、下側 → 上側 → 下側 … と 1 回ずつ交互に増える（上側は上から 1 個ずつ）。
+ * 入りきらない列がある（上下合わせて BOARD_HEIGHT 段の列がある）ときは、
  * せり上がらずにゲームオーバーになる。
  */
 export function rise(state: GameState, rng: Rng): RiseResult {
   if (state.gameOver) return { state, added: [] };
 
-  const growth = state.twoSided ? 2 : 1;
+  const topSide = state.twoSided && state.nextRiseTop;
   const overflowColumns = state.columns
-    .map((col, x) => (col.length + (state.tops[x]?.length ?? 0) + growth > BOARD_HEIGHT ? x : -1))
+    .map((col, x) => (col.length + (state.tops[x]?.length ?? 0) + 1 > BOARD_HEIGHT ? x : -1))
     .filter((x) => x >= 0);
 
   let nextId = state.nextId;
@@ -87,12 +88,13 @@ export function rise(state: GameState, rng: Rng): RiseResult {
       added.push(star);
       return [star, ...col];
     });
-  const columns = push(state.columns);
-  const tops = state.twoSided ? push(state.tops) : state.tops;
+  const columns = topSide ? state.columns : push(state.columns);
+  const tops = topSide ? push(state.tops) : state.tops;
 
   if (overflowColumns.length > 0) {
     // 盤面は変えずにゲームオーバー。せり上がった場合の盤面は「見せるため」だけに返す
     return { state: { ...state, gameOver: true }, added: [], overflow: { columns, tops, overflowColumns } };
   }
-  return { state: { ...state, columns, tops, nextId }, added };
+  const nextRiseTop = state.twoSided && !state.nextRiseTop;
+  return { state: { ...state, columns, tops, nextId, nextRiseTop }, added };
 }

@@ -5,7 +5,7 @@ export type Speed = 'normal' | 'fast' | 'oni';
 
 /** せり上がり間隔（ミリ秒）。加速モードでは開始時の間隔 */
 export const RISE_INTERVAL_MS: Readonly<Record<Speed, number>> = {
-  normal: 4000,
+  normal: 3900,
   fast: 2500,
   oni: 1500,
 };

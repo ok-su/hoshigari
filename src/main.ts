@@ -5,7 +5,7 @@
  */
 import './fonts.css';
 import './style.css';
-import { findGroup, placedStars, positionOf } from './logic/board';
+import { placedStars } from './logic/board';
 import { createGame, rise, tapStar } from './logic/game';
 import { addRecord, recordKey } from './logic/records';
 import {
@@ -20,7 +20,6 @@ import type { ColorCount, GameMode, GameState, PlacedStar } from './logic/types'
 import { Animator } from './render/animator';
 import { STAR_PALETTE } from './render/palette';
 import { BoardView } from './render/boardView';
-import { RISE_MS } from './render/timing';
 import { createDebugStats } from './debug';
 import { loadSave, writeSave } from './storage';
 
@@ -34,6 +33,7 @@ const gameoverPanel = $('#gameover');
 const goScore = $('#go-score');
 const goBest = $('#go-best');
 const menuPanel = $('#menu');
+const pausePanel = $('#pause');
 const recordsCaption = $('#records-caption');
 const recordsList = $('#records-list');
 const colorPreview = $('#color-preview');
@@ -57,16 +57,14 @@ const colorCount = (): ColorCount => modeSettings().colorCount;
 const riseInterval = (): number => riseIntervalFor(settings().mode, modeSettings().speed, riseCount);
 
 /**
- * ready：スタート前／playing：プレイ中／ending：ぶつかった様子を見せている（操作不可）／over：ゲームオーバー
+ * ready：スタート前／playing：プレイ中／paused：一時停止中／
+ * ending：入りきらなかった様子を見せている（操作不可）／over：ゲームオーバー
  */
-type Phase = 'ready' | 'playing' | 'ending' | 'over';
+type Phase = 'ready' | 'playing' | 'paused' | 'ending' | 'over';
 let phase: Phase = 'ready';
-/** ぶつかった様子を見せてから、ゲームオーバー画面を出すまでの時間 */
+/** 入りきらなかった様子を見せてから、ゲームオーバー画面を出すまでの時間 */
 const ENDING_MS = 1000;
 let endingAt = 0;
-/** 入りきらなかった列（赤く光らせる） */
-let danger: { columns: readonly number[]; since: number } | null = null;
-let dangerShaken = false;
 let state: GameState = createGame(colorCount(), Math.random, settings().mode);
 /** 今の盤面の星と位置（state が変わるたびに作り直す） */
 let placed: PlacedStar[] = [];
@@ -78,8 +76,8 @@ function setState(next: GameState): void {
 let nextRiseAt = 0;
 /** このゲームでせり上がった回数 */
 let riseCount = 0;
-/** タブが隠れたときの、次のせり上がりまでの残り時間 */
-let pausedRemaining: number | null = null;
+/** 一時停止したときの、次のせり上がりまでの残り時間 */
+let pausedRemaining = 0;
 let needsDraw = true;
 
 const currentKey = () => recordKey(settings().mode, colorCount(), modeSettings().speed);
@@ -94,13 +92,13 @@ function updateScore(): void {
 /** スタート前の画面：初期配置を表示し、メダルボタンを出す */
 function toTitle(): void {
   phase = 'ready';
-  danger = null;
   setState(createGame(colorCount(), Math.random, settings().mode));
   animator.clear();
   animator.sync(placed, 'init', performance.now());
   gameoverPanel.hidden = true;
   menuPanel.hidden = true;
-  controls.classList.remove('is-hidden');
+  pausePanel.hidden = true;
+  setControls('title');
   updateScore();
   needsDraw = true;
 }
@@ -110,12 +108,35 @@ function startGame(): void {
   phase = 'playing';
   riseCount = 0;
   menuPanel.hidden = true;
-  controls.classList.add('is-hidden');
+  setControls('playing');
   nextRiseAt = performance.now() + riseInterval();
+}
+
+/** 下のボタンの出し分け：スタート前はスタートと記録・設定、プレイ中は一時停止だけ */
+function setControls(mode: 'title' | 'playing' | 'none'): void {
+  controls.dataset.mode = mode;
+}
+
+function pauseGame(): void {
+  if (phase !== 'playing') return;
+  phase = 'paused';
+  pausedRemaining = Math.max(0, nextRiseAt - performance.now());
+  pausePanel.hidden = false;
+  setControls('none');
+}
+
+function resumeGame(): void {
+  if (phase !== 'paused') return;
+  phase = 'playing';
+  nextRiseAt = performance.now() + pausedRemaining;
+  pausePanel.hidden = true;
+  setControls('playing');
+  needsDraw = true;
 }
 
 function endGame(): void {
   phase = 'over';
+  setControls('none');
   const result = addRecord(currentRecords(), { score: state.score, date: new Date().toISOString() });
   // 0 点のゲームは記録に残さない
   if (state.score > 0) {
@@ -205,15 +226,14 @@ function changeSetting(key: string, value: string): void {
 function doRise(now: number): void {
   const result = rise(state, Math.random);
   if (result.state.gameOver) {
-    // 盤面（論理）はそのまま。「もしせり上がっていたら」の盤面を一瞬見せて、ぶつかった列を赤く光らせる
+    // 盤面（論理）はそのまま。「もしせり上がっていたら」の盤面（はみ出す・重なる）を一瞬見せる
     state = result.state;
     phase = 'ending';
     endingAt = now + ENDING_MS;
+    setControls('none');
     if (result.overflow) {
       placed = placedStars(result.overflow.columns, result.overflow.tops);
       animator.sync(placed, 'rise', now);
-      danger = { columns: result.overflow.overflowColumns, since: now + RISE_MS };
-      dangerShaken = false;
     }
     return;
   }
@@ -231,15 +251,8 @@ canvas.addEventListener('pointerdown', (e) => {
   if (id === undefined) return;
 
   const result = tapStar(state, id);
-  if (result.removed.length === 0) {
-    // 2 個以下：そのグループを軽く揺らす
-    const pos = positionOf(state.columns, id, state.tops);
-    if (pos) {
-      const cells = findGroup(state.columns, pos, state.tops);
-      const ids = placed.filter((p) => cells.some((c) => c.x === p.x && c.y === p.y)).map((p) => p.star.id);
-      animator.shake(ids, now);
-    }
-  } else {
+  // 2 個以下のときは何もしない
+  if (result.removed.length > 0) {
     debug.tapped(e.timeStamp);
     animator.pop(result.removed, now);
     setState(result.state);
@@ -264,21 +277,32 @@ for (const seg of document.querySelectorAll<HTMLElement>('.seg')) {
     changeSetting(seg.dataset.setting!, btn.dataset.value!);
   });
 }
+$('#pause-btn').addEventListener('click', pauseGame);
+$('#resume').addEventListener('click', resumeGame);
+$('#quit').addEventListener('click', toTitle);
 $('#retry').addEventListener('click', startGame);
 $('#to-title').addEventListener('click', toTitle);
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// タブを切り替えたら一時停止し、戻ったら残り時間から再開する
+// タブを切り替えたり画面を閉じたりしたら、自動で一時停止する（戻ったら「再開する」で続きから）
 document.addEventListener('visibilitychange', () => {
-  const now = performance.now();
-  if (document.hidden) {
-    if (phase === 'playing') pausedRemaining = nextRiseAt - now;
-  } else if (pausedRemaining !== null) {
-    nextRiseAt = now + pausedRemaining;
-    pausedRemaining = null;
-  }
+  if (document.hidden) pauseGame();
 });
+
+// ---- 拡大の防止 ----
+// ダブルタップでの拡大を防ぐ（CSS の touch-action に加えて、効かないブラウザ向けに JS でも止める）。
+// 2 本指で広げる・縮める操作は、盤面の外ではあえて止めない（万一拡大されても元に戻せるように）。
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener(
+  'touchend',
+  (e) => {
+    if (e.timeStamp - lastTouchEnd < 350) e.preventDefault();
+    lastTouchEnd = e.timeStamp;
+  },
+  { passive: false },
+);
 
 new ResizeObserver(() => {
   view.resize();
@@ -287,23 +311,15 @@ new ResizeObserver(() => {
 
 function frame(now: number): void {
   debug.frame(now);
-  if (phase === 'playing' && pausedRemaining === null && now >= nextRiseAt) {
+  if (phase === 'playing' && now >= nextRiseAt) {
     // 長く止まっていても一度に何段もせり上がらないよう、1 フレーム 1 回まで
     doRise(now);
     needsDraw = true;
   }
-  if (phase === 'ending') {
-    if (danger && !dangerShaken && now >= danger.since) {
-      const cols = danger.columns;
-      animator.shake(placed.filter((p) => cols.includes(p.x)).map((p) => p.star.id), now);
-      dangerShaken = true;
-    }
-    needsDraw = true;
-    if (now >= endingAt) endGame();
-  }
+  if (phase === 'ending' && now >= endingAt) endGame();
   if (needsDraw || animator.isAnimating(now)) {
     const t0 = performance.now();
-    view.draw(placed, animator, now, danger);
+    view.draw(placed, animator, now);
     debug.drawDone(performance.now() - t0);
     needsDraw = animator.isAnimating(now);
   }

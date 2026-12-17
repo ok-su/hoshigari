@@ -42,15 +42,7 @@ export class BoardView {
     this.background = bg;
   }
 
-  /**
-   * @param danger 入りきらなかった列（ゲームオーバー直前の演出）。since から赤く光る
-   */
-  draw(
-    placed: readonly PlacedStar[],
-    animator: Animator,
-    now: number,
-    danger: { columns: readonly number[]; since: number } | null = null,
-  ): void {
+  draw(placed: readonly PlacedStar[], animator: Animator, now: number): void {
     const { ctx, sprites, background } = this;
     if (!sprites || !background) return;
     const s = this.cell * this.dpr;
@@ -63,32 +55,14 @@ export class BoardView {
     for (const { star } of placed) {
       const pos = animator.displayPos(star.id, now);
       if (!pos) continue;
-      const x = (pos.x + animator.shakeOffset(star.id, now)) * s;
-      const y = (BOARD_HEIGHT - 1 - pos.y) * s;
-      ctx.drawImage(sprites.byColor[star.color], x, y, s, s);
+      ctx.drawImage(sprites.byColor[star.color], pos.x * s, (BOARD_HEIGHT - 1 - pos.y) * s, s, s);
     }
 
-    // ぶつかった列を赤く光らせる
-    if (danger && now >= danger.since) {
-      const pulse = 0.22 + 0.12 * Math.sin((now - danger.since) / 70);
-      for (const x of danger.columns) {
-        ctx.fillStyle = `rgba(255, 59, 48, ${pulse})`;
-        ctx.fillRect(x * s, 0, s, this.canvas.height);
-        ctx.strokeStyle = 'rgba(255, 59, 48, 0.9)';
-        ctx.lineWidth = 2 * this.dpr;
-        ctx.strokeRect(x * s + ctx.lineWidth / 2, ctx.lineWidth / 2, s - ctx.lineWidth, this.canvas.height - ctx.lineWidth);
-      }
-    }
-
-    // はじける演出：ふくらみながら消える
+    // 消える星：少しとどまってから、その場でスッと薄くなって消える
     for (const pop of animator.activePops(now)) {
-      const t = Math.min(1, (now - pop.start) / POP_MS);
-      const scale = 1 + 0.6 * t;
-      const size = s * scale;
-      const cx = (pop.pos.x + 0.5) * s;
-      const cy = (BOARD_HEIGHT - 0.5 - pop.pos.y) * s;
+      const t = Math.min(1, Math.max(0, (now - pop.start) / POP_MS));
       ctx.globalAlpha = 1 - t;
-      ctx.drawImage(sprites.byColor[pop.star.color], cx - size / 2, cy - size / 2, size, size);
+      ctx.drawImage(sprites.byColor[pop.star.color], pop.pos.x * s, (BOARD_HEIGHT - 1 - pop.pos.y) * s, s, s);
       ctx.globalAlpha = 1;
     }
   }

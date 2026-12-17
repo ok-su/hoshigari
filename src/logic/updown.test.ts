@@ -438,8 +438,24 @@ describe('tapAt（上下モードの消去と落下）', () => {
 });
 
 describe('rise（上下モードのせり上がり）', () => {
-  it('下からと上からが同時に 1 段ずつ増える（空の列にも）', () => {
-    const game = gameFromRows([
+  const base = [
+    'r.......',
+    '........',
+    '........',
+    '........',
+    '........',
+    '........',
+    '........',
+    '........',
+    '........',
+    'Y.......',
+  ];
+
+  it('下 → 上 → 下 … と、1 回ずつ交互に増える（空の列にも）', () => {
+    const game = gameFromRows(base);
+    const first = rise(game, () => 0);
+    expect(first.added).toHaveLength(8);
+    expect(rowsOf(first.state)).toEqual([
       'r.......',
       '........',
       '........',
@@ -448,13 +464,14 @@ describe('rise（上下モードのせり上がり）', () => {
       '........',
       '........',
       '........',
-      '........',
       'Y.......',
+      'CCCCCCCC',
     ]);
-    const r = rise(game, () => 0);
-    expect(r.added).toHaveLength(16);
-    expect(r.state.nextId).toBe(game.nextId + 16);
-    expect(rowsOf(r.state)).toEqual([
+
+    const second = rise(first.state, () => 0);
+    expect(second.added).toHaveLength(8);
+    expect(second.state.nextId).toBe(game.nextId + 16);
+    expect(rowsOf(second.state)).toEqual([
       'cccccccc',
       'r.......',
       '........',
@@ -466,15 +483,27 @@ describe('rise（上下モードのせり上がり）', () => {
       'Y.......',
       'CCCCCCCC',
     ]);
+
+    const third = rise(second.state, () => 0);
+    expect(third.state.columns[1]).toHaveLength(2);
+    expect(third.state.tops[1]).toHaveLength(1);
   });
 
-  it('合計 8 段の列があってもせり上がれる（10 段になる）', () => {
+  it('次に増えるのが上側なら、上側だけが増える', () => {
+    const game = gameFromRows(base, { nextRiseTop: true });
+    const r = rise(game, () => 0);
+    expect(r.state.columns.map((c) => c.length)).toEqual(game.columns.map((c) => c.length));
+    expect(r.state.tops.every((c) => c.length >= 1)).toBe(true);
+    expect(r.state.nextRiseTop).toBe(false);
+  });
+
+  it('合計 9 段の列があってもせり上がれる（10 段になって中央でぶつかる）', () => {
     const game = gameFromRows([
       'cyyyyyyy',
       'c.......',
       'c.......',
       'c.......',
-      '........',
+      'c.......',
       '........',
       'R.......',
       'R.......',
@@ -486,26 +515,8 @@ describe('rise（上下モードのせり上がり）', () => {
     expect(r.state.columns[0].length + r.state.tops[0].length).toBe(BOARD_HEIGHT);
   });
 
-  it('合計 9 段の列があるときにせり上がろうとしたらゲームオーバー（上下で 2 段増えて入りきらない）', () => {
-    const game = gameFromRows([
-      'cyyyyyyy',
-      'c.......',
-      'c.......',
-      'c.......',
-      'c.......',
-      '........',
-      'R.......',
-      'R.......',
-      'R.......',
-      'RPPPPPPP',
-    ]);
-    const r = rise(game, () => 0);
-    expect(r.state.gameOver).toBe(true);
-    expect(r.added).toEqual([]);
-  });
-
-  it('中央でぶつかっている（合計 10 段の）列があるときにせり上がろうとしたらゲームオーバー', () => {
-    const game = gameFromRows([
+  it('中央でぶつかっている（合計 10 段の）列があるときに、どちらかが増えようとしたらゲームオーバー', () => {
+    const rows = [
       'cyyyyyyy',
       'c.......',
       'c.......',
@@ -516,8 +527,9 @@ describe('rise（上下モードのせり上がり）', () => {
       'R.......',
       'R.......',
       'RPPPPPPP',
-    ]);
-    expect(rise(game, () => 0).state.gameOver).toBe(true);
+    ];
+    expect(rise(gameFromRows(rows), () => 0).state.gameOver).toBe(true);
+    expect(rise(gameFromRows(rows, { nextRiseTop: true }), () => 0).state.gameOver).toBe(true);
   });
 
   it('ゲームオーバーのときは、せり上がっていたらどうなったか（ぶつかった様子）を返す', () => {
@@ -527,7 +539,7 @@ describe('rise（上下モードのせり上がり）', () => {
       'c.......',
       'c.......',
       'c.......',
-      '........',
+      'R.......',
       'R.......',
       'R.......',
       'R.......',
@@ -536,16 +548,22 @@ describe('rise（上下モードのせり上がり）', () => {
     const r = rise(game, () => 0);
     expect(r.state.columns).toBe(game.columns);
     expect(r.overflow?.overflowColumns).toEqual([0]);
-    // 列 0 は下 5 段＋上 6 段で 11 個になり、1 マス重なる
-    expect(r.overflow!.columns[0]).toHaveLength(5);
-    expect(r.overflow!.tops[0]).toHaveLength(6);
+    // 列 0 は下 6 段＋上 5 段で 11 個になり、1 マス重なる
+    expect(r.overflow!.columns[0]).toHaveLength(6);
+    expect(r.overflow!.tops[0]).toHaveLength(5);
     expect(r.overflow!.columns[1]).toHaveLength(2);
+    expect(r.overflow!.tops[1]).toHaveLength(1);
   });
 
   it('普通モードでは上側は増えない', () => {
     const game = createGame(4, seededRng(3), 'normal');
-    const r = rise(game, () => 0);
-    expect(r.added).toHaveLength(8);
-    expect(r.state.tops.every((c) => c.length === 0)).toBe(true);
+    let s = game;
+    for (let i = 0; i < 3; i++) {
+      const r = rise(s, () => 0);
+      expect(r.added).toHaveLength(8);
+      s = r.state;
+    }
+    expect(s.tops.every((c) => c.length === 0)).toBe(true);
+    expect(s.columns.every((c) => c.length === 8)).toBe(true);
   });
 });

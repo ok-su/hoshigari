@@ -11,5 +11,4 @@ export const STAR_PALETTE: readonly StarPalette[] = [
   { name: '黄', fill: '#FFD23F', stroke: '#B8860B' },
   { name: 'ピンク', fill: '#FF8AD0', stroke: '#C2368A' },
   { name: '黄緑', fill: '#8BE04E', stroke: '#3F8A1A' },
-  { name: '紫', fill: '#8A5CFF', stroke: '#4A23B0' },
 ];

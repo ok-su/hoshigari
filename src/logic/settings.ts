@@ -6,7 +6,7 @@ import type { Speed } from './speed';
 import type { ColorCount, GameMode } from './types';
 
 export const GAME_MODES: readonly GameMode[] = ['normal', 'updown', 'accel'];
-export const COLOR_COUNTS: readonly ColorCount[] = [4, 5, 6];
+export const COLOR_COUNTS: readonly ColorCount[] = [3, 4, 5];
 export const SPEEDS: readonly Speed[] = ['normal', 'fast', 'oni'];
 
 export interface ModeSettings {

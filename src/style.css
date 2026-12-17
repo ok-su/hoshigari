@@ -92,33 +92,43 @@ button {
   pointer-events: none;
 }
 
-/* 白い光の尾と、先頭の小さな星 */
+/*
+ * 流れ星：先へいくほど細く消えていく光の筋と、先頭のぼんやり光る小さな点。
+ * 角度は背景の斜めの帯と同じ 28°。ロゴ・得点・ボタンから離れた隅にだけ置く
+ */
 .meteor {
   position: absolute;
-  width: 140px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.85));
+  height: 3px;
   transform: rotate(-28deg);
   transform-origin: right center;
 }
 
+/* 尾：右（先頭）が太く、左へいくほど細く・薄くなる */
+.meteor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.9));
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+
+/* 先頭：小さな光の点 */
 .meteor::after {
   content: '';
   position: absolute;
-  right: -7px;
-  top: -6px;
-  width: 14px;
-  height: 14px;
+  right: -2px;
+  top: -0.5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
   background: #fff;
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+  box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.75);
 }
 
-.m1 { left: 4%; top: 6%; }
-.m2 { right: 6%; top: 15%; width: 90px; opacity: 0.8; }
-.m3 { left: -2%; bottom: 14%; width: 110px; opacity: 0.85; }
-.m4 { right: 3%; bottom: 5%; width: 160px; }
+/* 1 本だけ長く明るく、ほかは短く淡く */
+.m1 { left: 8%; top: 5%; width: 170px; }
+.m2 { right: 5%; top: 3%; width: 70px; opacity: 0.6; }
+.m3 { left: 30%; bottom: 3%; width: 100px; opacity: 0.75; }
 
 /* ---------- 全体の配置 ---------- */
 #app {

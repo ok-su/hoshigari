@@ -63,7 +63,7 @@ const riseInterval = (): number => riseIntervalFor(settings().mode, modeSettings
 type Phase = 'ready' | 'playing' | 'paused' | 'ending' | 'over';
 let phase: Phase = 'ready';
 /** 入りきらなかった様子を見せてから、ゲームオーバー画面を出すまでの時間 */
-const ENDING_MS = 1000;
+const ENDING_MS = 500;
 let endingAt = 0;
 let state: GameState = createGame(colorCount(), Math.random, settings().mode);
 /** 今の盤面の星と位置（state が変わるたびに作り直す） */

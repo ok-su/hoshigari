@@ -5,7 +5,7 @@ import type { GameState } from '../logic/types';
 import { gameFromRows } from '../logic/test-helpers';
 
 import { Animator } from './animator';
-import { FALL_DELAY_MS, MOVE_MS, POP_DELAY_MS, POP_MS, RISE_MS, SLIDE_DELAY_MS } from './timing';
+import { FALL_DELAY_MS, MOVE_MS, POP_DELAY_MS, POP_MS, RISE_MS } from './timing';
 
 const placed = (g: GameState) => placedStars(g.columns, g.tops);
 
@@ -62,23 +62,25 @@ describe('Animator', () => {
     expect(a.activePops(POP_DELAY_MS + POP_MS)).toHaveLength(0);
   });
 
-  it('落ちてからスライドする（斜めには動かない）', () => {
-    // 列 0 を消すと、列 1 の 2 段目の黄色は 1 段落ちてから左へスライドする
+  it('落下とスライドは同時に動く', () => {
+    // 赤を消すと、列 1 のいちばん上の黄色は 2 段落ちながら左へスライドする
     const game = gameFromRows([
-      'RY......',
-      'RC......',
-      'RCC.....',
+      '.Y......',
+      'RR......',
+      'RRC.....',
     ]);
     const a = new Animator();
     a.sync(placed(game), 'init', 0);
     const yellow = game.columns[1][2].id;
     const r = tapAt(game, { x: 0, y: 0 });
     a.sync(placed(r.state), 'move', 0);
-    expect(a.displayPos(yellow, FALL_DELAY_MS + MOVE_MS)).toEqual({ x: 1, y: 2 });
-    const sliding = a.displayPos(yellow, SLIDE_DELAY_MS + MOVE_MS / 2)!;
-    expect(sliding.y).toBe(2);
-    expect(sliding.x).toBeLessThan(1);
-    expect(a.displayPos(yellow, SLIDE_DELAY_MS + MOVE_MS)).toEqual({ x: 0, y: 2 });
+    expect(a.displayPos(yellow, FALL_DELAY_MS)).toEqual({ x: 1, y: 2 });
+    const moving = a.displayPos(yellow, FALL_DELAY_MS + MOVE_MS / 2)!;
+    expect(moving.x).toBeGreaterThan(0);
+    expect(moving.x).toBeLessThan(1);
+    expect(moving.y).toBeGreaterThan(0);
+    expect(moving.y).toBeLessThan(2);
+    expect(a.displayPos(yellow, FALL_DELAY_MS + MOVE_MS)).toEqual({ x: 0, y: 0 });
   });
 
   it('上下モードでは、上側の新しい星は盤面の上から押し出される', () => {

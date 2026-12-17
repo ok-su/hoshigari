@@ -6,7 +6,7 @@
  * 座標は盤面のマス単位（x: 列、y: 下から何段目。小数もとる）。
  */
 import type { PlacedStar, Position, Star } from '../logic/types';
-import { FALL_DELAY_MS, MOVE_MS, POP_DELAY_MS, POP_MS, RISE_MS, SLIDE_DELAY_MS } from './timing';
+import { FALL_DELAY_MS, MOVE_MS, POP_DELAY_MS, POP_MS, RISE_MS } from './timing';
 
 /** 1 本の直線の動き */
 interface Segment {
@@ -62,7 +62,7 @@ export class Animator {
   /**
    * 盤面が変わったら呼ぶ。各星について、今の表示位置から新しい論理位置への移動を始める。
    * - rise：せり上がり。新しい星は盤面の外（下側の星は下、上側の星は上）から押し出される
-   * - move：消去のあと。「ため」のあとに縦に落ち、さらに「ため」のあとに横へスライドする
+   * - move：消去のあと。「ため」のあとに、落下と横へのスライドを同時に行う
    * - init：アニメーションなしでその場に置く
    */
   sync(placed: readonly PlacedStar[], kind: ChangeKind, now: number): void {
@@ -84,13 +84,7 @@ export class Animator {
       if (kind === 'rise') {
         segments.push({ from, to, start: now, duration: RISE_MS, ease: easeOutCubic });
       } else {
-        const corner = { x: from.x, y: to.y };
-        if (from.y !== to.y) {
-          segments.push({ from, to: corner, start: now + FALL_DELAY_MS, duration: MOVE_MS, ease: easeOutQuad });
-        }
-        if (from.x !== to.x) {
-          segments.push({ from: corner, to, start: now + SLIDE_DELAY_MS, duration: MOVE_MS, ease: easeOutQuad });
-        }
+        segments.push({ from, to, start: now + FALL_DELAY_MS, duration: MOVE_MS, ease: easeOutQuad });
       }
       this.tracks.set(star.id, { rest: to, segments });
     }

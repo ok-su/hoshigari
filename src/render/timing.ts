@@ -8,8 +8,8 @@
  *   SLIDE_DELAY_MS 〜 +MOVE_MS   空いた列へ横にスライドする
  */
 export const RISE_MS = 150;
-export const POP_DELAY_MS = 60;
+export const POP_DELAY_MS = 45;
 export const POP_MS = 120;
-export const FALL_DELAY_MS = 150;
+export const FALL_DELAY_MS = 125;
 export const MOVE_MS = 120;
-export const SLIDE_DELAY_MS = FALL_DELAY_MS + MOVE_MS + 60;
+export const SLIDE_DELAY_MS = FALL_DELAY_MS + MOVE_MS + 45;

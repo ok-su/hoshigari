@@ -129,6 +129,8 @@ button {
 .m1 { left: 8%; top: 5%; width: 170px; }
 .m2 { right: 5%; top: 3%; width: 70px; opacity: 0.6; }
 .m3 { left: 30%; bottom: 3%; width: 100px; opacity: 0.75; }
+.m4 { left: 52%; top: 8%; width: 55px; opacity: 0.45; }
+.m5 { right: 6%; bottom: 7%; width: 75px; opacity: 0.55; }
 
 /* ---------- 全体の配置 ---------- */
 #app {

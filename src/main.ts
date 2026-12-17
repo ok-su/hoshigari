@@ -40,7 +40,22 @@ const colorPreview = $('#color-preview');
 const modeChip = $('#mode-chip');
 
 const MODE_LABEL: Record<GameMode, string> = { normal: '普通モード', updown: '上下モード', accel: '加速モード' };
-const SPEED_LABEL: Record<Speed, string> = { normal: '普通', fast: '高速', oni: '鬼速' };
+const SPEED_LABEL: Record<Speed, string> = { normal: '通常', fast: '高速', oni: '鬼速' };
+
+/** 今の設定を短く表した文字（例：普通モード ★4 速さ：通常） */
+function settingsParts(mode: GameMode, colors: number, speed: Speed): string[] {
+  return [MODE_LABEL[mode], `★${colors}`, `速さ：${SPEED_LABEL[speed]}`];
+}
+
+function fillParts(el: HTMLElement, parts: readonly string[]): void {
+  el.replaceChildren(
+    ...parts.map((text) => {
+      const span = document.createElement('span');
+      span.textContent = text;
+      return span;
+    }),
+  );
+}
 
 const view = new BoardView(canvas);
 const debug = createDebugStats();
@@ -84,7 +99,7 @@ const currentKey = () => recordKey(settings().mode, colorCount(), modeSettings()
 const currentRecords = () => save.records[currentKey()] ?? [];
 
 function updateScore(): void {
-  modeChip.textContent = `${MODE_LABEL[settings().mode]}・${colorCount()} 色・${SPEED_LABEL[modeSettings().speed]}`;
+  fillParts(modeChip, settingsParts(settings().mode, colorCount(), modeSettings().speed));
   scoreEl.textContent = String(state.score);
   bestEl.textContent = String(currentRecords()[0]?.score ?? 0);
 }
@@ -146,7 +161,7 @@ function endGame(): void {
 
   goScore.textContent = String(state.score);
   goBest.classList.toggle('is-new', result.isBest);
-  goBest.textContent = result.isBest ? '★ 自己ベスト更新！ ★' : `自己ベスト ${result.previousBest}`;
+  goBest.textContent = result.isBest ? '★ NEW BEST! ★' : `BEST ${result.previousBest}`;
   gameoverPanel.hidden = false;
   updateScore();
 }
@@ -161,7 +176,7 @@ function formatDate(iso: string): string {
 function renderRecords(): void {
   const { mode } = settings();
   const { colorCount: colors, speed } = modeSettings();
-  recordsCaption.textContent = `${MODE_LABEL[mode]}・${colors} 色・${SPEED_LABEL[speed]}`;
+  fillParts(recordsCaption, settingsParts(mode, colors, speed));
   recordsList.replaceChildren();
   const list = currentRecords();
   if (list.length === 0) {
@@ -206,9 +221,16 @@ function renderMenu(): void {
   renderRecords();
 }
 
+// 記録・設定を開いている間は、下のボタンを隠す（1 画面 1 目的）
 function openMenu(): void {
   renderMenu();
   menuPanel.hidden = false;
+  setControls('none');
+}
+
+function closeMenu(): void {
+  menuPanel.hidden = true;
+  setControls('title');
 }
 
 /** 設定を 1 つ変える。スタート前の盤面と BEST 表示も作り直す */
@@ -219,8 +241,7 @@ function changeSetting(key: string, value: string): void {
   writeSave(save);
   const wasOpen = !menuPanel.hidden;
   toTitle();
-  menuPanel.hidden = !wasOpen;
-  renderMenu();
+  if (wasOpen) openMenu();
 }
 
 function doRise(now: number): void {
@@ -264,11 +285,10 @@ canvas.addEventListener('pointerdown', (e) => {
 
 $('#start-btn').addEventListener('click', startGame);
 $('#menu-btn').addEventListener('click', openMenu);
-$('#menu-close').addEventListener('click', () => (menuPanel.hidden = true));
-$('#menu-x').addEventListener('click', () => (menuPanel.hidden = true));
+$('#menu-x').addEventListener('click', closeMenu);
 // パネルの外側（暗いところ）をタップしても閉じる
 menuPanel.addEventListener('click', (e) => {
-  if (e.target === menuPanel) menuPanel.hidden = true;
+  if (e.target === menuPanel) closeMenu();
 });
 for (const seg of document.querySelectorAll<HTMLElement>('.seg')) {
   seg.addEventListener('click', (e) => {

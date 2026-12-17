@@ -1,6 +1,12 @@
 /*
  * 見た目の方針：明るい盤面と、すっきりした背景。
  * 文字・ボタン・パネルは Apple 風に、余白・角丸・やわらかい影でシンプルにまとめる。
+ *
+ * 見えないルール（新しい部品もこの中から選ぶ）
+ * - 文字の大きさは 5 段階：--fs-xs / --fs-s / --fs-m / --fs-l / --fs-xl（ロゴだけは盤面の幅に合わせる）
+ * - 角の丸みは 3 種類：--r-s（小さな部品）/ --r-m（ボタン・得点）/ --r-l（盤面・カード）。丸い物は 999px か 50%
+ * - 色の役割：金＝ゲームを始める／緑＝決定・盤面の枠／ピンク＝ロゴと自己ベスト更新のお祝いだけ／
+ *   それ以外は白・グレー
  */
 
 * {
@@ -21,7 +27,16 @@
   --green-dark: #3e9a22;
   --pink: #ff6fbf;
   --violet: #5a2db0;
-  --red: #ff3b30;
+
+  --fs-xs: 0.72rem;
+  --fs-s: 0.85rem;
+  --fs-m: 1rem;
+  --fs-l: 1.6rem;
+  --fs-xl: 3rem;
+
+  --r-s: 12px;
+  --r-m: 16px;
+  --r-l: 22px;
 
   /* 盤面の横幅：画面に収まる最大（上のタイトル・下のボタンの分を引く） */
   --board-w: min(94vw, calc((100dvh - 236px) * 0.8), 460px);
@@ -140,9 +155,22 @@ button {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
   color: #2c3e57;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* 「普通モード」「★4」「速さ：通常」の間に、細い区切り線を入れる */
+.mode-chip span + span::before,
+.card-caption span + span::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 0.9em;
+  margin: 0 0.6em;
+  background: currentColor;
+  opacity: 0.3;
+  vertical-align: -0.1em;
 }
 
 .score {
@@ -150,20 +178,20 @@ button {
   justify-items: end;
   min-width: 6.6em;
   padding: 6px 14px 7px;
-  border-radius: 16px;
+  border-radius: var(--r-m);
   background: var(--card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(20, 60, 110, 0.12);
 }
 
 .score-label {
-  font-size: 0.62rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--ink-2);
 }
 
 .score-value {
-  font-size: 1.65rem;
+  font-size: var(--fs-l);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.01em;
@@ -171,7 +199,7 @@ button {
 }
 
 .score-best {
-  font-size: 0.66rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -183,7 +211,7 @@ button {
   width: var(--board-w);
   aspect-ratio: 8 / 10;
   border: 7px solid var(--green);
-  border-radius: 20px;
+  border-radius: var(--r-l);
   /* 上は白く、下へいくほど若葉色になる明るい盤面 */
   background: linear-gradient(180deg, #ffffff 0%, #f1fbe9 45%, #cdeeb3 100%);
   box-shadow:
@@ -217,6 +245,13 @@ button {
   display: none;
 }
 
+/* 記録・設定は画面全体に出す（盤面の中だと収まらないため） */
+.panel-screen {
+  position: fixed;
+  z-index: 10;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -231,7 +266,7 @@ button {
   overscroll-behavior: contain;
   touch-action: pan-y;
   padding: 20px 18px 18px;
-  border-radius: 22px;
+  border-radius: var(--r-l);
   background: var(--card);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
   text-align: center;
@@ -252,7 +287,7 @@ button {
 .go-title,
 .card-title {
   font-family: var(--logo-font);
-  font-size: 1.6rem;
+  font-size: var(--fs-l);
   color: var(--pink);
   -webkit-text-stroke: 5px var(--violet);
   paint-order: stroke fill;
@@ -272,19 +307,20 @@ button {
 
 .card-note {
   margin-top: 4px !important;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--ink-2);
 }
 
 .go-label {
   margin-top: 14px !important;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
   color: var(--ink-2);
 }
 
 .go-score {
-  font-size: 3rem;
+  font-size: var(--fs-xl);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -294,7 +330,7 @@ button {
 .go-best {
   margin-top: 8px !important;
   min-height: 1.6em;
-  font-size: 0.85rem;
+  font-size: var(--fs-s);
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -326,10 +362,10 @@ button {
   min-height: 48px;
   padding: 0 18px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--r-m);
   background: var(--fill);
   color: var(--ink);
-  font-size: 1rem;
+  font-size: var(--fs-m);
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.08s, filter 0.08s;
@@ -341,6 +377,12 @@ button {
   box-shadow: 0 4px 12px rgba(62, 154, 34, 0.3);
 }
 
+.pill-gold {
+  background: linear-gradient(160deg, #ffe27a 0%, #ffd23f 40%, #f2b300 100%);
+  color: #5a3600;
+  box-shadow: inset 0 -2px 4px rgba(140, 90, 0, 0.25), 0 4px 12px rgba(150, 100, 0, 0.3);
+}
+
 .pill:active {
   transform: scale(0.97);
   filter: brightness(0.94);
@@ -349,6 +391,7 @@ button {
 /* ---------- 記録・設定 ---------- */
 .card-menu {
   position: relative;
+  max-width: 380px;
   padding: 18px 16px 16px;
 }
 
@@ -380,12 +423,8 @@ button {
   background: rgba(118, 118, 128, 0.26);
 }
 
-.card-menu .card-title {
-  font-size: 1.35rem;
-}
-
 .setting {
-  margin-top: 14px;
+  margin-top: 12px;
   text-align: left;
 }
 
@@ -395,21 +434,22 @@ button {
   align-items: center;
   gap: 8px;
   margin: 0 0 6px 4px !important;
-  font-size: 0.78rem;
+  font-size: var(--fs-s);
   font-weight: 700;
   color: var(--ink-2);
 }
 
 .records-title {
-  margin-top: 18px !important;
+  margin-top: 16px !important;
 }
 
 .card-caption {
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 
 .color-preview {
-  font-size: 0.95rem;
+  font-size: var(--fs-m);
   letter-spacing: 1px;
 }
 
@@ -420,7 +460,7 @@ button {
   grid-template-columns: repeat(3, 1fr);
   gap: 2px;
   padding: 2px;
-  border-radius: 11px;
+  border-radius: var(--r-s);
   background: rgba(118, 118, 128, 0.14);
 }
 
@@ -428,10 +468,10 @@ button {
   min-height: 36px;
   padding: 4px;
   border: none;
-  border-radius: 9px;
+  border-radius: calc(var(--r-s) - 2px);
   background: transparent;
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: var(--fs-s);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, box-shadow 0.15s;
@@ -453,7 +493,7 @@ button {
   padding: 0 12px;
   list-style: none;
   counter-reset: rank;
-  border-radius: 12px;
+  border-radius: var(--r-s);
   background: var(--fill);
   text-align: left;
 }
@@ -462,7 +502,8 @@ button {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  padding: 9px 0;
+  padding: 7px 0;
+  font-size: var(--fs-s);
   border-bottom: 0.5px solid var(--line);
   counter-increment: rank;
 }
@@ -490,7 +531,7 @@ button {
 }
 
 .records-list .r-date {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -498,7 +539,7 @@ button {
 .records-list .is-empty {
   justify-content: center;
   color: var(--ink-2);
-  font-size: 0.85rem;
+  font-size: var(--fs-s);
 }
 
 .records-list .is-empty::before {
@@ -579,13 +620,13 @@ button {
 
 .medal-text {
   font-family: var(--logo-font);
-  font-size: 0.95rem;
+  font-size: var(--fs-m);
   line-height: 1.1;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .medal-small {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
 }
 
 .medal:active .medal-disc {

@@ -35,11 +35,11 @@
         <section id="gameover" class="panel" hidden>
           <div class="card">
             <p class="go-title">GAME OVER</p>
-            <p class="go-label">得点</p>
+            <p class="go-label">SCORE</p>
             <p id="go-score" class="go-score">0</p>
             <p id="go-best" class="go-best"></p>
             <div class="card-buttons">
-              <button id="retry" class="pill pill-primary">もう一度</button>
+              <button id="retry" class="pill pill-gold">もう一度</button>
               <button id="to-title" class="pill">スタート画面へ</button>
             </div>
           </div>
@@ -57,49 +57,6 @@
           </div>
         </section>
 
-        <section id="menu" class="panel" hidden>
-          <div class="card card-menu">
-            <button id="menu-x" class="card-x" aria-label="閉じる">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
-            </button>
-            <p class="card-title">記録・設定</p>
-            <p class="card-note">設定を変えると、すぐに盤面に反映されます</p>
-
-            <div class="setting">
-              <p class="setting-label">モード</p>
-              <div class="seg" data-setting="mode">
-                <button data-value="normal">普通</button>
-                <button data-value="updown">上下</button>
-                <button data-value="accel">加速</button>
-              </div>
-            </div>
-
-            <div class="setting">
-              <p class="setting-label">星の種類<span id="color-preview" class="color-preview"></span></p>
-              <div class="seg" data-setting="colorCount">
-                <button data-value="3">3 色</button>
-                <button data-value="4">4 色</button>
-                <button data-value="5">5 色</button>
-              </div>
-            </div>
-
-            <div class="setting">
-              <p class="setting-label">速さ</p>
-              <div class="seg" data-setting="speed">
-                <button data-value="normal">普通</button>
-                <button data-value="fast">高速</button>
-                <button data-value="oni">鬼速</button>
-              </div>
-            </div>
-
-            <p class="records-title">記録<span id="records-caption" class="card-caption"></span></p>
-            <ol id="records-list" class="records-list"></ol>
-
-            <div class="card-buttons">
-              <button id="menu-close" class="pill pill-primary">閉じる</button>
-            </div>
-          </div>
-        </section>
       </main>
 
       <footer id="controls" class="controls" data-mode="title">
@@ -126,6 +83,45 @@
           </span>
         </button>
       </footer>
+
+      <section id="menu" class="panel panel-screen" hidden>
+        <div class="card card-menu">
+          <button id="menu-x" class="card-x" aria-label="閉じる">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+          <p class="card-title">記録・設定</p>
+
+          <div class="setting">
+            <p class="setting-label">モード</p>
+            <div class="seg" data-setting="mode">
+              <button data-value="normal">普通</button>
+              <button data-value="updown">上下</button>
+              <button data-value="accel">加速</button>
+            </div>
+          </div>
+
+          <div class="setting">
+            <p class="setting-label">星の種類<span id="color-preview" class="color-preview"></span></p>
+            <div class="seg" data-setting="colorCount">
+              <button data-value="3">3 色</button>
+              <button data-value="4">4 色</button>
+              <button data-value="5">5 色</button>
+            </div>
+          </div>
+
+          <div class="setting">
+            <p class="setting-label">速さ</p>
+            <div class="seg" data-setting="speed">
+              <button data-value="normal">通常</button>
+              <button data-value="fast">高速</button>
+              <button data-value="oni">鬼速</button>
+            </div>
+          </div>
+
+          <p class="records-title">記録<span id="records-caption" class="card-caption"></span></p>
+          <ol id="records-list" class="records-list"></ol>
+        </div>
+      </section>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

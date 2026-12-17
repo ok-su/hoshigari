@@ -48,6 +48,13 @@
   --board-w: min(94vw, calc((100dvh - 236px) * 0.8), 460px);
 }
 
+/* 古いスマホのブラウザ（dvh を知らないもの）向け：画面の高さを vh で代わりに測る */
+@supports not (height: 1dvh) {
+  :root {
+    --board-w: min(94vw, calc((100vh - 236px) * 0.8), 460px);
+  }
+}
+
 html,
 body {
   margin: 0;
